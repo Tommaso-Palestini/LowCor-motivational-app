@@ -1,7 +1,11 @@
-export const DEFAULT_AI_URL = "http://localhost:11434";
-
 export const defaultSettings = {
   language: "it",
+  // false: dashboard minimal (marmo e neon). true: l'interfaccia "alto impatto" con lava, onda, aura e annunci
+  highImpact: false,
+  // Dashboard minimal: marmo "nero" o "bianco", tinta del neon, widget in ordine con la loro larghezza (colonne su 12)
+  theme: "nero",
+  neon: "ciano",
+  widgets: null,
   // Aspetto: stile del testo, dimensione, contrasto, movimento
   font: "morbido",
   textSize: "medium",
@@ -26,11 +30,8 @@ export const defaultSettings = {
   focusSound: "off",
   focusVolume: 40,
   focusChime: true,
-  aiUrl: DEFAULT_AI_URL,
   // App desktop: all'avvio cerca una versione nuova su GitHub
   checkUpdates: true,
-  aiModel: "",
-  aiAutoCards: true,
   // Oltre queste soglie un giorno è in "Rischio overload"
   energyMaxHigh: 3,
   energyMaxLoad: 10,

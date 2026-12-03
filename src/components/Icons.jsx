@@ -231,3 +231,81 @@ export function IconSpinner({ className = "" }) {
     </svg>
   );
 }
+
+export function IconHome() {
+  return (
+    <svg {...baseProps}>
+      <path d="M2.5 7.25 8 2.75l5.5 4.5V13a.5.5 0 0 1-.5.5H9.75V10h-3.5v3.5H3a.5.5 0 0 1-.5-.5z" />
+    </svg>
+  );
+}
+
+export function IconCalendar() {
+  return (
+    <svg {...baseProps}>
+      <rect x="2.5" y="3.25" width="11" height="10.25" rx="1.5" />
+      <path d="M2.5 6.5h11M5.5 1.75v3M10.5 1.75v3" />
+    </svg>
+  );
+}
+
+export function IconLayers() {
+  return (
+    <svg {...baseProps}>
+      <path d="M8 2.25 14 5.5 8 8.75 2 5.5z" />
+      <path d="m2 8.25 6 3.25 6-3.25M2 11l6 3.25L14 11" />
+    </svg>
+  );
+}
+
+export function IconDumbbell() {
+  return (
+    <svg {...baseProps}>
+      <rect x="3.5" y="4" width="2.25" height="8" rx=".6" />
+      <rect x="10.25" y="4" width="2.25" height="8" rx=".6" />
+      <path d="M5.75 8h4.5M1.5 6.5v3M14.5 6.5v3" />
+    </svg>
+  );
+}
+
+export function IconFolder() {
+  return (
+    <svg {...baseProps}>
+      <path d="M2 4.25c0-.55.45-1 1-1h3.1l1.4 1.5H13c.55 0 1 .45 1 1v6.5c0 .55-.45 1-1 1H3c-.55 0-1-.45-1-1z" />
+    </svg>
+  );
+}
+
+export function IconArrowUp() {
+  return (
+    <svg {...baseProps}>
+      <path d="M8 13V3M4 7l4-4 4 4" />
+    </svg>
+  );
+}
+
+export function IconArrowDown() {
+  return (
+    <svg {...baseProps}>
+      <path d="M8 3v10M4 9l4 4 4-4" />
+    </svg>
+  );
+}
+
+export function IconSliders() {
+  return (
+    <svg {...baseProps}>
+      <path d="M3 4.5h6M12 4.5h1M3 11.5h1M7 11.5h6" />
+      <circle cx="10.5" cy="4.5" r="1.5" />
+      <circle cx="5.5" cy="11.5" r="1.5" />
+    </svg>
+  );
+}
+
+export function IconTrash() {
+  return (
+    <svg {...baseProps}>
+      <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5c.05.55.5 1 1.05 1h3.7c.55 0 1-.45 1.05-1l.6-8.5" />
+    </svg>
+  );
+}

@@ -25,3 +25,4 @@ dist-ssr
 .shot*.tmp.mjs
 test-results/
 playwright-report/
+.taste-skill/

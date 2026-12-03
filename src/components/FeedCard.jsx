@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { IconCheck, IconSparkle } from "./Icons";
+import { IconCheck } from "./Icons";
 import { prefersReducedMotion } from "../logic/motion";
 import { t } from "../i18n";
 
@@ -74,12 +74,6 @@ function FeedCard({
       <div className="feed-chips">
         <span className="chip">{activityName}</span>
         <span className="chip chip--quiet">{isFact ? t("Curiosità") : t("Micro-task")}</span>
-        {card.source === "ai" && (
-          <span className="chip chip--quiet chip--ai" title={t("Generata dall'AI locale")}>
-            <IconSparkle />
-            AI
-          </span>
-        )}
       </div>
 
       <p className="feed-text">{card.text}</p>

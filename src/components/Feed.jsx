@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { sortFeed } from "../logic/feed";
 import FeedCard from "./FeedCard";
-import { IconShuffle, IconSparkle } from "./Icons";
+import { IconShuffle } from "./Icons";
 import "./Feed.css";
 import { t } from "../i18n";
 
@@ -18,10 +18,6 @@ function Feed({
   onView,
   onComplete,
   onSkip,
-  aiReady,
-  isGenerating,
-  autoMore,
-  onGenerate,
   filter = "all",
   onFilterChange,
 }) {
@@ -31,7 +27,6 @@ function Feed({
   const [answers, setAnswers] = useState({});
   const [activeIndex, setActiveIndex] = useState(0);
   const feedRef = useRef(null);
-  const askedAtRef = useRef(-1);
 
   // Le carte arrivate dopo l'ultimo rimescolo (per esempio quelle appena generate)
   // si accodano in fondo, così il feed non salta in cima mentre scorri.
@@ -50,18 +45,7 @@ function Feed({
     "micro-task": allCards.filter((card) => card.type === "micro-task").length,
     fact: allCards.filter((card) => card.type === "fact").length,
   };
-  const only = filter === "all" ? null : filter;
   const currentFilter = FILTERS.find((item) => item.id === filter) || FILTERS[0];
-
-  const isAtEnd = visibleCards.length > 0 && activeIndex >= visibleCards.length - 1;
-
-  // Carte infinite: quando arrivi all'ultima ne chiede altre, una volta sola per giro.
-  useEffect(() => {
-    if (autoMore && aiReady && !isGenerating && isAtEnd && askedAtRef.current !== visibleCards.length) {
-      askedAtRef.current = visibleCards.length;
-      onGenerate({ silent: true, only });
-    }
-  }, [autoMore, aiReady, isGenerating, isAtEnd, visibleCards.length, onGenerate, only]);
 
   function changeFilter(value) {
     if (value === filter) {
@@ -109,18 +93,6 @@ function Feed({
               {t("{n} di {total}", { n: activeIndex + 1, total: visibleCards.length })}
             </span>
           )}
-          {aiReady && (
-            <button
-              type="button"
-              className={`icon-button ${isGenerating ? "feed-generate--busy" : ""}`}
-              onClick={() => onGenerate({ silent: false, only })}
-              disabled={isGenerating}
-              aria-label={t("Genera nuove carte con l'AI")}
-              title={only === "fact" ? t("Genera nuove curiosità con l'AI") : only ? t("Genera nuovi micro-task con l'AI") : t("Genera nuove carte con l'AI")}
-            >
-              <IconSparkle />
-            </button>
-          )}
           <button
             type="button"
             className="icon-button"
@@ -153,18 +125,11 @@ function Feed({
         className="feed"
         tabIndex={0}
         aria-label={t("Carte: scorri per passare alla successiva")}
-        aria-busy={isGenerating}
       >
-        {visibleCards.length === 0 && !isGenerating ? (
+        {visibleCards.length === 0 ? (
           <div className="feed-empty">
             <p>{t(currentFilter.empty)}</p>
-            {aiReady && (
-              <button type="button" className="button button--primary" onClick={() => onGenerate({ silent: false, only })}>
-                <IconSparkle />
-                {only === "fact" ? t("Genera curiosità") : only ? t("Genera micro-task") : t("Genera le prime carte")}
-              </button>
-            )}
-            {!aiReady && filter !== "all" && (
+            {filter !== "all" && (
               <button type="button" className="button button--ghost" onClick={() => changeFilter("all")}>
                 {t("Mostra tutte le carte")}
               </button>
@@ -190,13 +155,6 @@ function Feed({
           })
         )}
 
-        {isGenerating && (
-          <div className="feed-card feed-card--loading" role="status">
-            <div className="feed-loading-orb" aria-hidden="true" />
-            <p className="feed-text">{t("Sto pescando nuove carte…")}</p>
-            <p className="feed-loading-note">{t("L'AI gira sul tuo computer: può volerci qualche decina di secondi.")}</p>
-          </div>
-        )}
       </div>
     </section>
   );

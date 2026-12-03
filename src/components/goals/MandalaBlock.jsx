@@ -49,9 +49,9 @@ function ProgressBar({ pillar }) {
   );
 }
 
-export function CenterBlock({ mandala, actions, onOpenPillar, isThinking }) {
+export function CenterBlock({ mandala, actions, onOpenPillar }) {
   return (
-    <div className={`mandala-block mandala-block--center ${isThinking ? "mandala-block--thinking" : ""}`}>
+    <div className={"mandala-block mandala-block--center"}>
       {CELL_POSITIONS.map((position) => {
         if (position === 4) {
           return (
@@ -132,7 +132,7 @@ function PreviewCell({ className = "", text, placeholder, label, onOpen, childre
   );
 }
 
-export function PillarBlock({ mandala, pillarIndex, actions, isThinking, large = false, onOpen }) {
+export function PillarBlock({ mandala, pillarIndex, actions, large = false, onOpen }) {
   const pillar = mandala.pillars[pillarIndex];
   const { completed } = pillarProgress(pillar);
   const name = pillar.title || `Pilastro ${pillarIndex + 1}`;
@@ -140,7 +140,6 @@ export function PillarBlock({ mandala, pillarIndex, actions, isThinking, large =
     "mandala-block",
     large ? "mandala-block--large" : "",
     completed ? "mandala-block--completed" : "",
-    isThinking ? "mandala-block--thinking" : "",
   ].join(" ");
 
   function open(actionIndex, event) {

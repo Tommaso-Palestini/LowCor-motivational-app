@@ -44,7 +44,6 @@ function TopBar({
   onOpenFocus,
   settings,
   onSettingsChange,
-  ai,
   backgroundImage,
   onPickBackground,
   onRemoveBackground,
@@ -116,7 +115,7 @@ function TopBar({
           <div className="topbar-settings" ref={settingsRef}>
             <button
               type="button"
-              className={`icon-button ${ai.isReady ? "topbar-settings-button--ai" : ""}`}
+              className="icon-button"
               aria-label={t("Impostazioni")}
               aria-expanded={isSettingsOpen}
               onPointerEnter={warmSettingsFonts}
@@ -129,7 +128,6 @@ function TopBar({
               <SettingsPanel
                 settings={settings}
                 onChange={onSettingsChange}
-                ai={ai}
                 backgroundImage={backgroundImage}
                 onPickBackground={onPickBackground}
                 onRemoveBackground={onRemoveBackground}

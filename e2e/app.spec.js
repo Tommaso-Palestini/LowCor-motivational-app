@@ -2,13 +2,14 @@ import { expect, test } from "@playwright/test";
 import { LEGAL_VERSION } from "../src/logic/consent.js";
 
 // Dati di partenza: l'esempio dell'app, onboarding già fatto, nessun annuncio a schermo intero in mezzo.
+// Questi test provano l'interfaccia "alto impatto"; la dashboard minimal ha i suoi in dashboard.spec.js.
 async function seed(page, extra = {}) {
   await page.addInitScript((data) => {
     if (!sessionStorage.getItem("seeded")) {
       sessionStorage.setItem("seeded", "1");
       localStorage.setItem("daily-app-data", JSON.stringify(data));
     }
-  }, { onboarded: true, consent: { version: LEGAL_VERSION, acceptedAt: "2026-10-27T09:00:00.000Z" }, settings: { fullGas: false, blockAlerts: false }, ...extra });
+  }, { onboarded: true, consent: { version: LEGAL_VERSION, acceptedAt: "2026-10-27T09:00:00.000Z" }, settings: { highImpact: true, fullGas: false, blockAlerts: false }, ...extra });
 }
 
 // Raccoglie gli errori della pagina: un test fallisce se ce ne sono
@@ -52,15 +53,15 @@ test("onboarding: modelli, prima settimana e ingresso nell'app", async ({ page }
   await page.getByRole("link", { name: "l'informativa privacy" }).click();
   await expect(page.frameLocator(".legal-frame").getByRole("heading", { name: "Privacy" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Chiudi" }).click();
-  await page.getByRole("checkbox").check();
+  await page.getByRole("dialog").getByRole("checkbox").check();
   await page.getByRole("button", { name: "Cominciamo" }).click();
   await page.getByRole("button", { name: /Leggere di più/ }).click();
   await page.getByRole("button", { name: "Avanti" }).click();
   await page.getByRole("button", { name: "Avanti" }).click();
   await page.getByRole("button", { name: "Entra in LowCor" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator(".today-title")).toBeVisible();
-  await expect(page.getByText(/© \d{4} LowCor/)).toBeAttached();
+  // Dopo l'onboarding si entra nella dashboard minimal, con il nome nel saluto
+  await expect(page.getByRole("heading", { level: 1, name: /Giulia\./ })).toBeVisible();
   await expectNoHorizontalScroll(page);
   expect(errors).toEqual([]);
 });
@@ -73,7 +74,6 @@ test("tutte le sezioni si aprono senza errori e senza scroll orizzontale", async
     ["Attività", "Quello che conta per te"],
     ["Calendario", null],
     ["Obiettivi", "Lo schema 9×9"],
-    ["Idee", null],
     ["Oggi", null],
   ]) {
     await goTo(page, label);
@@ -303,7 +303,7 @@ test("fluidità della home", async ({ page }, testInfo) => {
 });
 
 test("impostazioni: il pannello entra tutto in larghezza, senza scroll orizzontale", async ({ page }) => {
-  await seed(page, { settings: { fullGas: false, blockAlerts: true } });
+  await seed(page, { settings: { highImpact: true, fullGas: false, blockAlerts: true } });
   await page.goto("/");
   await page.getByRole("button", { name: "Impostazioni" }).click();
   const panel = page.getByRole("dialog", { name: "Impostazioni" });

@@ -2,6 +2,10 @@ import {
   sampleActivities,
   sampleBlocks,
   sampleCards,
+  sampleFolders,
+  sampleJobs,
+  sampleSavings,
+  sampleWorkouts,
 } from "../data/sampleData";
 import { defaultSettings } from "../logic/settings";
 import { createMandala } from "../logic/mandala";
@@ -16,14 +20,19 @@ const defaultData = {
   cards: sampleCards,
   reminders: [],
   // Cose da fare una volta sola: { id, title, notes, date, time, minutes, energy, done, doneAt, createdAt }
-  jobs: [],
+  jobs: sampleJobs,
+  // Cartelle di cose da fare e promemoria: { id, name }; ogni cosa ha folderId (o null)
+  folders: sampleFolders,
+  // Allenamenti: { id, sport, date, minutes, distance, notes, exercises: [{ name, sets, reps, kg }], createdAt }
+  workouts: sampleWorkouts,
+  // Salvadanaio: { id, name, target, deposits: [{ id, amount, date }], createdAt }, importi in centesimi
+  savings: sampleSavings,
   // Pensieri catturati al volo, da smistare: { id, text, createdAt }
   inbox: [],
   settings: defaultSettings,
   aura: 0,
   focus: null,
   mandala: createMandala(),
-  brainstorm: { fit: [], explore: [] },
   // Date delle "giornate no"
   lowDays: [],
   // Rito della settimana chiuso: { [lunedì]: { doneAt, proud, change, focusId } }
@@ -43,9 +52,13 @@ export function normalizeData(saved) {
     ...defaultData,
     // Chi aveva già dati prima dell'onboarding non deve rifarlo
     onboarded: true,
+    // Chi arriva da una versione senza cartelle e sport parte da elenchi vuoti, non dall'esempio
+    jobs: [],
+    folders: [],
+    workouts: [],
+    savings: [],
     ...saved,
     settings: { ...defaultSettings, ...(saved.settings || {}) },
-    brainstorm: { ...defaultData.brainstorm, ...(saved.brainstorm || {}) },
   };
 }
 

@@ -1,9 +1,13 @@
 # LowCor
 
 Routine, focus e obiettivi per chi ha un cervello che va a scatti: ADHD, plusdotazione, o semplicemente giornate
-piene. Calendario a blocchi con energia, modalità focus con time timer, piano flessibile senza sensi di colpa,
-cose da fare una volta sola, rito della settimana, schema 9×9 degli obiettivi e AI locale (Ollama) per scomporre i
-compiti.
+piene. Si apre su una dashboard minimal, marmo e neon: le cose da fare davanti a te, divise in cartelle, l'agenda di
+oggi, lo sport della settimana (palestra con serie, ripetizioni e chili; corsa, bici, nuoto e gli altri sport con
+durata e distanza) e in fondo il grafico degli ultimi 14 giorni. I riquadri si spostano, si allargano e si nascondono.
+
+Dentro ci sono anche calendario a blocchi con energia, modalità focus con time timer, piano flessibile senza sensi di
+colpa, rito della settimana e schema 9×9 degli obiettivi. Chi preferisce l'interfaccia di prima, con lava, onda di
+colori, aura e annunci, la ritrova intera nelle impostazioni: **Modalità alto impatto**.
 
 **Tutto in locale.** LowCor è un programma per PC (Linux e Windows): niente account, niente server, niente
 statistiche. I dati stanno in file sul tuo computer, in una cartella che puoi vedere e copiare.
@@ -51,17 +55,6 @@ Windows; si spegne dalle impostazioni ("Cerca aggiornamenti").
 
 Dentro c'è `data.json` con tutto. Disinstallare il programma non lo cancella. Dalle impostazioni puoi salvare e
 ripristinare un backup.
-
-### AI locale (facoltativa)
-
-Brainstorming, carte generate e schema 9×9 usano [Ollama](https://ollama.com) sul tuo computer:
-
-```bash
-ollama serve
-ollama pull llama3.2
-```
-
-Senza Ollama tutto il resto funziona lo stesso.
 
 ## Stato del progetto
 

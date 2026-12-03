@@ -1,11 +1,10 @@
 import { useRef, useState } from "react";
-import { DEFAULT_AI_URL } from "../logic/settings";
 import { backupSummary, parseBackup } from "../logic/backup";
 import { LegalLink } from "./legal/Legal";
 import { isDesktop } from "../desktop";
 import { LANGUAGES, locale, t } from "../i18n";
 
-function Switch({ checked, onChange, label }) {
+export function Switch({ checked, onChange, label }) {
   return (
     <button
       type="button"
@@ -21,112 +20,12 @@ function Switch({ checked, onChange, label }) {
 const SHORTCUTS = [
   ["F", "Apre il focus"],
   ["Q", "Butta lì un pensiero"],
-  ["1 2 3 4 5", "Oggi, Attività, Calendario, Obiettivi, Idee"],
+  ["1 2 3 4", "Oggi, Attività, Calendario, Obiettivi"],
   ["← →", "Settimana o mese precedente e successivo"],
   ["T", "Torna a oggi nel calendario"],
   ["N", "Nuovo blocco nel calendario"],
   ["Ctrl Z", "Annulla l'ultima modifica"],
 ];
-
-const AI_STATUS = {
-  checking: "Cerco Ollama…",
-  ready: "Connessa",
-  offline: "Ollama non risponde",
-  "no-model": "Nessun modello installato",
-  unavailable: "Solo sul computer",
-};
-
-function AiSection({ ai, settings, set }) {
-  if (ai.status === "unavailable") {
-    return (
-      <div className="settings-ai">
-        <div className="settings-row">
-          <div>
-            <p className="settings-name">{t("AI locale")}</p>
-            <p className="settings-status settings-status--unavailable">
-              <span aria-hidden="true" />
-              {t(AI_STATUS.unavailable)}
-            </p>
-          </div>
-        </div>
-        <p className="settings-hint">
-          {t("L'AI gira con Ollama sul tuo computer, niente cloud. Usa LowCor dal browser del computer per carte generate, brainstorming e schema 9x9.")}
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className="settings-ai">
-      <div className="settings-row">
-        <div>
-          <p className="settings-name">{t("AI locale")}</p>
-          <p className={`settings-status settings-status--${ai.status}`}>
-            <span aria-hidden="true" />
-            {t(AI_STATUS[ai.status])}
-            {ai.isReady && `, ${ai.model}`}
-          </p>
-        </div>
-        {!ai.isReady && (
-          <button type="button" className="button button--quiet" onClick={ai.retry}>
-            {t("Riprova")}
-          </button>
-        )}
-      </div>
-
-      {ai.status === "offline" && (
-        <p className="settings-hint">
-          {t("Avvia Ollama sul computer")} (<code>ollama serve</code>) {t("oppure controlla l'indirizzo qui sotto.")}
-        </p>
-      )}
-      {ai.status === "no-model" && (
-        <p className="settings-hint">
-          {t("Scarica un modello dal terminale:")} <code>ollama pull llama3.2</code>
-        </p>
-      )}
-
-      {ai.models.length > 1 && (
-        <label className="settings-field">
-          <span className="settings-hint">{t("Modello")}</span>
-          <select className="field" value={ai.model || ""} onChange={(event) => set("aiModel", event.target.value)}>
-            {ai.models.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      <label className="settings-field">
-        <span className="settings-hint">{t("Indirizzo di Ollama")}</span>
-        <input
-          className="field"
-          defaultValue={settings.aiUrl}
-          placeholder={DEFAULT_AI_URL}
-          spellCheck="false"
-          onBlur={(event) => {
-            const value = event.target.value.trim().replace(/\/+$/, "") || DEFAULT_AI_URL;
-            if (value !== settings.aiUrl) {
-              set("aiUrl", value);
-            }
-          }}
-        />
-      </label>
-
-      <div className="settings-row">
-        <div>
-          <p className="settings-name">{t("Carte infinite")}</p>
-          <p className="settings-hint">{t("Quando arrivi all'ultima carta del feed ne genera altre")}</p>
-        </div>
-        <Switch
-          checked={settings.aiAutoCards}
-          onChange={(value) => set("aiAutoCards", value)}
-          label={t("Carte infinite")}
-        />
-      </div>
-    </div>
-  );
-}
 
 function BackgroundSection({ settings, set, image, onPick, onRemove }) {
   const fileRef = useRef(null);
@@ -219,7 +118,7 @@ const SIZES = [
   { id: "large", label: "Grande" },
 ];
 
-function AppearanceSection({ settings, set }) {
+export function AppearanceSection({ settings, set }) {
   return (
     <div className="settings-bg">
       <p className="settings-group">{t("Aspetto")}</p>
@@ -298,7 +197,7 @@ function AppearanceSection({ settings, set }) {
   );
 }
 
-function AlertsSection({ settings, set }) {
+export function AlertsSection({ settings, set }) {
   const supported = typeof window !== "undefined" && "Notification" in window;
   const [permission, setPermission] = useState(supported ? Notification.permission : "denied");
 
@@ -345,7 +244,7 @@ function AlertsSection({ settings, set }) {
   );
 }
 
-function BackupSection({ onExport, onRestore }) {
+export function BackupSection({ onExport, onRestore }) {
   const fileRef = useRef(null);
   const [pending, setPending] = useState(null);
   const [error, setError] = useState("");
@@ -431,7 +330,7 @@ function BackupSection({ onExport, onRestore }) {
   );
 }
 
-function PrivacySection({ consent, onDeleteAll }) {
+export function PrivacySection({ consent, onDeleteAll }) {
   const [confirming, setConfirming] = useState(false);
   const acceptedOn = consent?.acceptedAt
     ? new Date(consent.acceptedAt).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" })
@@ -473,10 +372,66 @@ function PrivacySection({ consent, onDeleteAll }) {
   );
 }
 
+export function EnergySection({ settings, set }) {
+  return (
+    <div className="settings-bg">
+      <div className="settings-row">
+        <div>
+          <p className="settings-name">{t("Rischio overload")}</p>
+          <p className="settings-hint">{t("Quando un giorno del calendario va segnalato come troppo pieno")}</p>
+        </div>
+      </div>
+      <label className="settings-slider">
+        <span className="settings-hint">{t("Più di {n} blocchi a energia alta", { n: settings.energyMaxHigh })}</span>
+        <input
+          type="range"
+          className="range"
+          min="1"
+          max="8"
+          value={settings.energyMaxHigh}
+          onChange={(event) => set("energyMaxHigh", Number(event.target.value))}
+        />
+      </label>
+      <label className="settings-slider">
+        <span className="settings-hint">{t("Oppure più di {n} punti di energia (alta 3, media 2, bassa 1)", { n: settings.energyMaxLoad })}</span>
+        <input
+          type="range"
+          className="range"
+          min="4"
+          max="24"
+          value={settings.energyMaxLoad}
+          onChange={(event) => set("energyMaxLoad", Number(event.target.value))}
+        />
+      </label>
+    </div>
+  );
+}
+
+// Nella dashboard minimal i tasti numerici aprono sei sezioni invece di quattro
+const CALM_KEYS = ["1 2 3 4 5 6", "Dashboard, Calendario, Attività, Sport, Obiettivi, Impostazioni"];
+
+export function ShortcutsSection({ calm = false }) {
+  const list = calm ? SHORTCUTS.map((item) => (item[0].startsWith("1") ? CALM_KEYS : item)) : SHORTCUTS;
+  return (
+    <div className="settings-shortcuts">
+      <p className="settings-name">{t("Scorciatoie")}</p>
+      <dl>
+        {list.map(([keys, description]) => (
+          <div key={keys} className="settings-shortcut">
+            <dt>
+              <kbd>{keys}</kbd>
+            </dt>
+            <dd>{t(description)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function SettingsPanel({
   settings,
   onChange,
-  ai,
   backgroundImage,
   onPickBackground,
   onRemoveBackground,
@@ -491,6 +446,14 @@ function SettingsPanel({
 
   return (
     <div className="settings" role="dialog" aria-label={t("Impostazioni")}>
+      <div className="settings-row">
+        <div>
+          <p className="settings-name">{t("Modalità alto impatto")}</p>
+          <p className="settings-hint">{t("Lava, onda di colori, aura, feed e annunci. Spegnila per tornare alla dashboard minimal.")}</p>
+        </div>
+        <Switch checked={settings.highImpact} onChange={(value) => set("highImpact", value)} label={t("Modalità alto impatto")} />
+      </div>
+
       <AppearanceSection settings={settings} set={set} />
 
       <p className="settings-group">{t("Colori e sfondo")}</p>
@@ -547,34 +510,7 @@ function SettingsPanel({
         <Switch checked={settings.fullGas} onChange={(value) => set("fullGas", value)} label={t("Full gas")} />
       </div>
 
-      <div className="settings-row">
-        <div>
-          <p className="settings-name">{t("Rischio overload")}</p>
-          <p className="settings-hint">{t("Quando un giorno del calendario va segnalato come troppo pieno")}</p>
-        </div>
-      </div>
-      <label className="settings-slider">
-        <span className="settings-hint">{t("Più di {n} blocchi a energia alta", { n: settings.energyMaxHigh })}</span>
-        <input
-          type="range"
-          className="range"
-          min="1"
-          max="8"
-          value={settings.energyMaxHigh}
-          onChange={(event) => set("energyMaxHigh", Number(event.target.value))}
-        />
-      </label>
-      <label className="settings-slider">
-        <span className="settings-hint">{t("Oppure più di {n} punti di energia (alta 3, media 2, bassa 1)", { n: settings.energyMaxLoad })}</span>
-        <input
-          type="range"
-          className="range"
-          min="4"
-          max="24"
-          value={settings.energyMaxLoad}
-          onChange={(event) => set("energyMaxLoad", Number(event.target.value))}
-        />
-      </label>
+      <EnergySection settings={settings} set={set} />
 
       <p className="settings-group">{t("Tempo")}</p>
       <AlertsSection settings={settings} set={set} />
@@ -599,22 +535,8 @@ function SettingsPanel({
         </div>
       )}
 
-      <p className="settings-group">{t("AI e scorciatoie")}</p>
-      <AiSection ai={ai} settings={settings} set={set} />
-
-      <div className="settings-shortcuts">
-        <p className="settings-name">{t("Scorciatoie")}</p>
-        <dl>
-          {SHORTCUTS.map(([keys, description]) => (
-            <div key={keys} className="settings-shortcut">
-              <dt>
-                <kbd>{keys}</kbd>
-              </dt>
-              <dd>{t(description)}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <p className="settings-group">{t("Scorciatoie")}</p>
+      <ShortcutsSection />
     </div>
   );
 }

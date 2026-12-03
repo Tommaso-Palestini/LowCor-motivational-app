@@ -8,8 +8,8 @@ export async function invoke(command, args) {
   return tauriInvoke(command, args);
 }
 
-// fetch per indirizzi esterni (Ollama, calendari .ics). Nell'app desktop passa dal lato Rust:
-// niente blocchi CORS, così funzionano anche i calendari di Google e iCloud e Ollama su Windows.
+// fetch per indirizzi esterni (i calendari .ics). Nell'app desktop passa dal lato Rust:
+// niente blocchi CORS, così funzionano anche i calendari di Google e iCloud.
 export async function appFetch(url, options) {
   if (!isDesktop) {
     return fetch(url, options);

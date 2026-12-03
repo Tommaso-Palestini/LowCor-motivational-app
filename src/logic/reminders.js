@@ -1,8 +1,9 @@
-export function addReminder(reminders, text) {
+export function addReminder(reminders, text, folderId = null) {
   const newReminder = {
     id: crypto.randomUUID(),
     text,
     done: false,
+    folderId,
   };
   return [...reminders, newReminder];
 }

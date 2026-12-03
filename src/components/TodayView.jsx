@@ -21,7 +21,7 @@ function getGreeting(hour) {
   return t("Buonasera");
 }
 
-function TodayView({ data, now, today, actions, ai, isGeneratingCards }) {
+function TodayView({ data, now, today, actions }) {
   const formattedDate = now.toLocaleDateString(locale(), {
     weekday: "long",
     day: "numeric",
@@ -114,10 +114,6 @@ function TodayView({ data, now, today, actions, ai, isGeneratingCards }) {
             onView={actions.viewCard}
             onComplete={actions.completeCard}
             onSkip={actions.skipCard}
-            aiReady={ai.isReady}
-            isGenerating={isGeneratingCards}
-            autoMore={data.settings.aiAutoCards}
-            onGenerate={actions.generateCards}
             filter={data.settings.feedFilter}
             onFilterChange={(value) => actions.setSetting("feedFilter", value)}
           />

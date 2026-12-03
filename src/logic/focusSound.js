@@ -132,3 +132,27 @@ export function playChime() {
     oscillator.stop(start + 1.7);
   });
 }
+
+// Tintinnio di moneta: tre parziali metallici che si spengono in fretta, il secondo un po' dopo (il rimbalzo)
+export function playClink(when = 0) {
+  const ctx = getContext();
+  if (!ctx) {
+    return;
+  }
+  unlockAudio();
+  const start = ctx.currentTime + when;
+  for (const [delay, level] of [[0, 1], [0.09, 0.45]]) {
+    for (const [frequency, weight] of [[2637, 0.5], [3951, 0.3], [5274, 0.18]]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = frequency * (1 + delay * 0.08);
+      gain.gain.setValueAtTime(0, start + delay);
+      gain.gain.linearRampToValueAtTime(0.09 * weight * level, start + delay + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + delay + 0.35);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start + delay);
+      osc.stop(start + delay + 0.4);
+    }
+  }
+}

@@ -1,13 +1,12 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { PILLAR_COUNT, emptyActionCount, pillarProgress } from "../../logic/mandala";
+import { PILLAR_COUNT, pillarProgress } from "../../logic/mandala";
 import { PillarBlock } from "./MandalaBlock";
-import GoalBreakdowns from "./GoalBreakdowns";
-import { IconChevronLeft, IconChevronRight, IconGrid, IconSparkle } from "../Icons";
+import { IconChevronLeft, IconChevronRight, IconGrid } from "../Icons";
 
 // Un solo pilastro a tutto schermo: titolo al centro, le sue 8 azioni intorno.
 // Legge e scrive lo stesso mandala della griglia, quindi spunte e testi restano allineati.
-function PillarFocus({ mandala, pillarIndex, focusAction, ai, actions, canFill, isThinking, onFill, onMove, onClose }) {
+function PillarFocus({ mandala, pillarIndex, focusAction, actions, onMove, onClose }) {
   const rootRef = useRef(null);
   const backRef = useRef(null);
   const pillar = mandala.pillars[pillarIndex];
@@ -75,23 +74,14 @@ function PillarFocus({ mandala, pillarIndex, focusAction, ai, actions, canFill, 
           mandala={mandala}
           pillarIndex={pillarIndex}
           actions={actions}
-          isThinking={isThinking}
           large
         />
         <div className="pillar-focus-foot">
           <p className="pillar-focus-count">
             <strong>{done}</strong> di 8 azioni fatte
           </p>
-          {canFill && pillar.title !== "" && emptyActionCount(pillar) > 0 && (
-            <button type="button" className="button button--quiet" onClick={onFill}>
-              <IconSparkle />
-              Suggerisci azioni
-            </button>
-          )}
         </div>
       </div>
-
-      <GoalBreakdowns mandala={mandala} ai={ai} pillarIndex={pillarIndex} />
     </div>,
     document.body
   );

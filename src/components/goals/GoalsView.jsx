@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { flushSync } from "react-dom";
 import { prefersReducedMotion } from "../../logic/motion";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -6,16 +6,10 @@ import {
   ACTION_COUNT,
   PILLAR_COUNT,
   RING_POSITIONS,
-  emptyActionCount,
-  fillPillarActions,
-  fillPillarTitles,
   mandalaProgress,
 } from "../../logic/mandala";
-import { suggestActions, suggestPillars } from "../../logic/aiTasks";
 import { CenterBlock, PillarBlock } from "./MandalaBlock";
-import GoalBreakdowns from "./GoalBreakdowns";
 import PillarFocus from "./PillarFocus";
-import { IconSparkle, IconStop } from "../Icons";
 import "./Goals.css";
 
 const BLOCK_POSITIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -53,66 +47,13 @@ function morph(update, source, findTarget, after) {
   });
 }
 
-function GoalsView({ mandala, ai, actions, hidden }) {
+function GoalsView({ mandala, actions, hidden }) {
   const isCompact = useMediaQuery("(max-width: 760px)");
   const [zoom, setZoom] = useState(null);
   const [focusAction, setFocusAction] = useState(null);
-  const [job, setJob] = useState(null);
-  const controllerRef = useRef(null);
-
   const progress = mandalaProgress(mandala);
   const hasGoal = mandala.goal !== "";
-  const hasEmpty =
-    mandala.pillars.some((pillar) => pillar.title === "") ||
-    mandala.pillars.some((pillar) => pillar.title !== "" && emptyActionCount(pillar) > 0);
   const isEmpty = !hasGoal && progress.written === 0 && mandala.pillars.every((pillar) => pillar.title === "");
-
-  // Riempie con l'AI solo le caselle vuote: prima i pilastri, poi le azioni pilastro per pilastro,
-  // così vedi lo schema che si compone mentre l'AI lavora.
-  async function fillWithAi(onlyPillar = null) {
-    if (!ai.isReady || !hasGoal || job) {
-      return;
-    }
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    actions.snapshot();
-    let local = mandala;
-
-    try {
-      if (onlyPillar === null && local.pillars.some((pillar) => pillar.title === "")) {
-        setJob({ pillar: null, label: "Penso ai pilastri" });
-        const titles = await suggestPillars({ ai, mandala: local, signal: controller.signal });
-        local = fillPillarTitles(local, titles);
-        actions.applyMandala((current) => fillPillarTitles(current, titles));
-      }
-
-      const targets =
-        onlyPillar === null ? Array.from({ length: PILLAR_COUNT }, (_, index) => index) : [onlyPillar];
-
-      for (const pillarIndex of targets) {
-        const pillar = local.pillars[pillarIndex];
-        if (pillar.title === "" || emptyActionCount(pillar) === 0) {
-          continue;
-        }
-        setJob({ pillar: pillarIndex, label: `Azioni per ${pillar.title}` });
-        const texts = await suggestActions({ ai, mandala: local, pillarIndex, signal: controller.signal });
-        local = fillPillarActions(local, pillarIndex, texts);
-        actions.applyMandala((current) => fillPillarActions(current, pillarIndex, texts));
-      }
-    } catch (error) {
-      if (error.name !== "AbortError") {
-        actions.notify(error.message);
-      }
-    }
-    setJob(null);
-    controllerRef.current = null;
-  }
-
-  function stop() {
-    if (controllerRef.current) {
-      controllerRef.current.abort();
-    }
-  }
 
   function openPillar(pillarIndex, actionIndex = null, source = null) {
     morph(
@@ -144,7 +85,6 @@ function GoalsView({ mandala, ai, actions, hidden }) {
     setZoom((current) => (current + step + PILLAR_COUNT) % PILLAR_COUNT);
   }
 
-  const isPillarThinking = (index) => Boolean(job) && (job.pillar === index || job.pillar === null);
   const isOpen = zoom !== null && !hidden;
 
   const board = isCompact ? (
@@ -153,7 +93,6 @@ function GoalsView({ mandala, ai, actions, hidden }) {
         mandala={mandala}
         actions={actions}
         onOpenPillar={openPillar}
-        isThinking={Boolean(job) && job.pillar === null}
       />
       <p className="goals-hint">Tocca un pilastro per scrivere le sue 8 azioni.</p>
     </div>
@@ -166,8 +105,7 @@ function GoalsView({ mandala, ai, actions, hidden }) {
             mandala={mandala}
             actions={actions}
             onOpenPillar={openPillar}
-            isThinking={Boolean(job) && job.pillar === null}
-          />
+              />
         ) : (
           <PillarBlock
             key={position}
@@ -175,7 +113,6 @@ function GoalsView({ mandala, ai, actions, hidden }) {
             pillarIndex={RING_POSITIONS.indexOf(position)}
             actions={actions}
             onOpen={openPillar}
-            isThinking={isPillarThinking(RING_POSITIONS.indexOf(position))}
           />
         )
       )}
@@ -213,26 +150,7 @@ function GoalsView({ mandala, ai, actions, hidden }) {
           </dl>
 
           <div className="goals-actions">
-            {job ? (
-              <button type="button" className="button button--ghost goals-ai-running" onClick={stop}>
-                <IconStop />
-                {job.label}… ferma
-              </button>
-            ) : (
-              ai.isReady && (
-                <button
-                  type="button"
-                  className="button button--primary"
-                  onClick={() => fillWithAi()}
-                  disabled={!hasGoal || !hasEmpty}
-                  title={hasGoal ? "Riempie solo le caselle vuote" : "Scrivi prima l'obiettivo al centro"}
-                >
-                  <IconSparkle />
-                  Completa con l'AI
-                </button>
-              )
-            )}
-            {!isEmpty && !job && (
+            {!isEmpty && (
               <button type="button" className="button button--quiet" onClick={actions.clearMandala}>
                 Svuota
               </button>
@@ -244,7 +162,6 @@ function GoalsView({ mandala, ai, actions, hidden }) {
 
       <div className="goals-board" inert={isOpen}>
         {board}
-        <GoalBreakdowns mandala={mandala} ai={ai} />
       </div>
 
       {isOpen && (
@@ -252,11 +169,7 @@ function GoalsView({ mandala, ai, actions, hidden }) {
           mandala={mandala}
           pillarIndex={zoom}
           focusAction={focusAction}
-          ai={ai}
           actions={actions}
-          canFill={ai.isReady && hasGoal && !job}
-          isThinking={isPillarThinking(zoom)}
-          onFill={() => fillWithAi(zoom)}
           onMove={movePillar}
           onClose={closePillar}
         />

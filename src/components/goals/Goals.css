@@ -70,16 +70,6 @@
   gap: 0.5rem;
 }
 
-.goals-ai-running {
-  border-color: var(--focus);
-  color: var(--focus);
-  box-shadow: 0 0 22px color-mix(in oklch, var(--focus) 30%, transparent);
-}
-
-.goals-ai-running svg {
-  animation: status-blink 900ms ease-in-out infinite alternate;
-}
-
 .goals-hint {
   color: var(--mist);
   font-size: 0.875rem;
@@ -118,23 +108,6 @@
 .mandala-block--completed {
   border-color: oklch(0.8 0.13 var(--p-hue));
   box-shadow: 0 0 36px oklch(0.75 0.14 var(--p-hue) / 0.35);
-}
-
-/* Mentre l'AI scrive in questo blocco, una luce lo attraversa */
-.mandala-block--thinking::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    110deg,
-    transparent 30%,
-    color-mix(in oklch, var(--ink) 18%, transparent) 50%,
-    transparent 70%
-  );
-  background-size: 250% 100%;
-  pointer-events: none;
-  animation: shimmer 1.4s linear infinite;
 }
 
 .cell {
@@ -549,15 +522,6 @@
 @media (prefers-reduced-motion: reduce) {
   .pillar-focus {
     animation: none;
-  }
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 150% 0;
-  }
-  to {
-    background-position: -100% 0;
   }
 }
 

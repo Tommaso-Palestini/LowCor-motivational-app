@@ -294,30 +294,6 @@ kbd {
   letter-spacing: 0.02em;
 }
 
-/* Pallino sull'icona impostazioni quando l'AI locale è connessa */
-.topbar-settings-button--ai {
-  position: relative;
-}
-
-.topbar-settings-button--ai::after {
-  content: "";
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--done);
-  box-shadow: 0 0 8px var(--done);
-}
-
-.settings-ai {
-  display: grid;
-  gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-
 .settings-field {
   display: grid;
   gap: 0.25rem;

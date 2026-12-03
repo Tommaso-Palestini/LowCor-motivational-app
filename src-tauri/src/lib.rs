@@ -46,7 +46,7 @@ fn update_supported() -> bool {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        // Richieste HTTP dal lato Rust: Ollama e i calendari .ics non rispondono all'origine dell'app
+        // Richieste HTTP dal lato Rust: i calendari .ics non rispondono all'origine dell'app
         // (CORS), il plugin sì. Gli indirizzi permessi sono in capabilities/default.json.
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_process::init())

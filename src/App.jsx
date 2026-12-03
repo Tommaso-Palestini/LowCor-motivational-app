@@ -32,9 +32,12 @@ import {
   deleteSeries,
   updateBlock,
 } from "./logic/blocks";
-import { addCards, incrementCardStat } from "./logic/cards";
+import { incrementCardStat } from "./logic/cards";
 import { addReminder, toggleReminder, deleteReminder } from "./logic/reminders";
-import { addJob, clearDoneJobs, deleteJob, postponeJob, toggleJob } from "./logic/jobs";
+import { addJob, clearDoneJobs, deleteJob, postponeJob, toggleJob, updateJob } from "./logic/jobs";
+import { addFolder, deleteFolder, moveToFolder, renameFolder, unfile } from "./logic/folders";
+import { addWorkout, deleteWorkout } from "./logic/sports";
+import { addSaving, deleteSaving, deposit, formatMoney, savedAmount } from "./logic/savings";
 import { addThought, removeThought, thoughtToActivityName } from "./logic/inbox";
 import QuickCapture from "./components/inbox/QuickCapture";
 import { toDateString, weekDates } from "./logic/dates";
@@ -56,16 +59,13 @@ import {
   setActionText,
   setPillarTitle,
 } from "./logic/mandala";
-import { requestCards } from "./logic/aiTasks";
 import { useNow } from "./hooks/useNow";
 import { useHueWave } from "./hooks/useHueWave";
-import { useOllama } from "./hooks/useOllama";
 import Background from "./components/Background";
 import TopBar from "./components/TopBar";
-import { VIEWS } from "./logic/views";
+import { CALM_VIEWS, VIEWS } from "./logic/views";
 import TodayView from "./components/TodayView";
 import GoalsView from "./components/goals/GoalsView";
-import BrainstormView from "./components/brainstorm/BrainstormView";
 import FocusMode from "./components/FocusMode";
 import Nudges from "./components/Nudges";
 import { useBlockAlerts } from "./hooks/useBlockAlerts";
@@ -81,6 +81,7 @@ const Onboarding = lazy(() => import("./components/onboarding/Onboarding"));
 const ActivitiesView = lazy(loadActivities);
 import Announcer from "./components/Announcer";
 import Toast from "./components/Toast";
+import CalmShell from "./components/dashboard/CalmShell";
 import "./App.css";
 
 const HISTORY_LIMIT = 30;
@@ -103,20 +104,20 @@ function App() {
     });
   }, []);
   const [view, setView] = useState("today");
+  const [calmView, setCalmView] = useState("dashboard");
   const [isFocusOpen, setIsFocusOpen] = useState(false);
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
   const [toast, setToast] = useState(null);
-  const [isGeneratingCards, setIsGeneratingCards] = useState(false);
   const historyRef = useRef([]);
   const now = useNow();
   const today = toDateString(now);
-  const ai = useOllama(data.settings.aiUrl, data.settings.aiModel);
+  const highImpact = Boolean(data.settings.highImpact);
 
   // La lingua va impostata prima che i figli disegnino i loro testi
   setLanguage(data.settings.language);
   useAppearance(data.settings);
-  useHueWave(data.settings);
+  useHueWave({ ...data.settings, wave: highImpact && data.settings.wave });
 
   useEffect(() => {
     saveData(data);
@@ -152,6 +153,9 @@ function App() {
       blocks: previous.blocks,
       reminders: previous.reminders,
       jobs: previous.jobs,
+      folders: previous.folders,
+      workouts: previous.workouts,
+      savings: previous.savings,
       mandala: previous.mandala,
       aura: previous.aura,
     }));
@@ -165,7 +169,7 @@ function App() {
   // ---- Annunci full gas ----
 
   function announce(list) {
-    if (!data.settings.fullGas || list.length === 0) {
+    if (!highImpact || !data.settings.fullGas || list.length === 0) {
       return;
     }
     const stamped = list.map((item, index) => ({ ...item, id: `${Date.now()}-${index}` }));
@@ -256,32 +260,6 @@ function App() {
     showToast(`${copies.length} blocchi copiati dalla settimana prima`, true);
   }
 
-  // ---- AI: carte del feed ----
-
-  async function generateCards({ silent = false, only = null } = {}) {
-    if (isGeneratingCards || !ai.isReady) {
-      return;
-    }
-    setIsGeneratingCards(true);
-    try {
-      const drafts = await requestCards({
-        ai,
-        activities: data.activities,
-        cards: data.cards,
-        mandala: data.mandala,
-        only,
-      });
-      const { added } = addCards(data.cards, drafts);
-      commit((current) => ({ ...current, cards: addCards(current.cards, drafts).cards }), { record: false });
-      if (!silent) {
-        showToast(added > 0 ? `${added} carte nuove in fondo al feed` : "Nessuna carta nuova questa volta, riprova");
-      }
-    } catch (error) {
-      showToast(error.message);
-    }
-    setIsGeneratingCards(false);
-  }
-
   // ---- Promemoria dei blocchi ----
 
   useBlockAlerts({
@@ -309,7 +287,16 @@ function App() {
         let next = { ...current, onboarded: true, consent: consentRecord(), settings: { ...current.settings, ...settings, userName: name } };
         if (mode !== "sample") {
           const built = mode === "templates" ? buildFromTemplates(templates, current.settings.language) : null;
-          next = { ...next, activities: built ? built.activities : [], cards: built ? built.cards : [], blocks: [] };
+          next = {
+            ...next,
+            activities: built ? built.activities : [],
+            cards: built ? built.cards : [],
+            blocks: [],
+            jobs: [],
+            folders: [],
+            workouts: [],
+            savings: [],
+          };
         }
         if (planFirstWeek) {
           const now = new Date();
@@ -494,8 +481,6 @@ function App() {
     }
   }
 
-  // ---- AI: brainstorming ----
-
   // Trova l'attività per nome o la crea, e restituisce attività aggiornate e id.
   function ensureActivity(activities, name, goal) {
     const existing = findActivityByName(activities, name);
@@ -509,28 +494,66 @@ function App() {
     };
   }
 
-  function addProposals(proposals) {
-    commit((current) => {
-      let activities = current.activities;
-      const drafts = proposals.map((proposal) => {
-        const result = ensureActivity(activities, proposal.activityName, { amount: 1, period: "week" });
-        activities = result.activities;
-        return { date: proposal.date, start: proposal.start, end: proposal.end, activityId: result.activityId };
-      });
-      return { ...current, activities, blocks: addBlocks(current.blocks, drafts) };
-    });
-    showToast(proposals.length === 1 ? "Blocco aggiunto al calendario" : `${proposals.length} blocchi aggiunti`, true);
+  // ---- Cartelle e sport ----
+
+  function createFolder(name) {
+    const result = addFolder(data.folders || [], name);
+    if (!result.id) {
+      showToast(name.trim() ? "C'è già una cartella con questo nome" : "Dai un nome alla cartella");
+      return null;
+    }
+    updateField("folders", () => result.folders);
+    return result.id;
   }
 
-  function adoptIdea(idea) {
-    commit((current) => {
-      const { activities, activityId } = ensureActivity(current.activities, idea.title, { amount: 3, period: "week" });
-      const { cards } = addCards(current.cards, [
-        { activityId, type: "micro-task", text: idea.firstStep, source: "ai" },
-      ]);
-      return { ...current, activities, cards };
-    });
-    showToast(`${idea.title} è tra le tue attività, il primo passo è nel feed`, true);
+  function removeFolder(folderId) {
+    const folder = (data.folders || []).find((item) => item.id === folderId);
+    commit((current) => ({
+      ...current,
+      folders: deleteFolder(current.folders || [], folderId),
+      jobs: unfile(current.jobs || [], folderId),
+      reminders: unfile(current.reminders || [], folderId),
+    }));
+    if (folder) {
+      showToast(`Cartella ${folder.name} eliminata, le sue cose restano senza cartella`, true);
+    }
+  }
+
+  function saveWorkout(draft) {
+    const next = addWorkout(data.workouts || [], draft);
+    if (next === (data.workouts || [])) {
+      showToast("Scegli lo sport e quanti minuti è durato");
+      return false;
+    }
+    updateField("workouts", () => next);
+    showToast("Allenamento salvato", true);
+    return true;
+  }
+
+  function createSaving(draft) {
+    const { savings, id } = addSaving(data.savings || [], draft);
+    if (!id) {
+      showToast("Scrivi per cosa risparmi e quanto vuoi mettere da parte");
+      return null;
+    }
+    updateField("savings", () => savings);
+    showToast("Obiettivo di risparmio creato", true);
+    return id;
+  }
+
+  function depositSaving(savingId, amount) {
+    const saving = (data.savings || []).find((item) => item.id === savingId);
+    if (!saving) {
+      return;
+    }
+    const before = savedAmount(saving);
+    updateField("savings", (savings) => deposit(savings || [], savingId, amount));
+    showToast(
+      before < saving.target && before + amount >= saving.target
+        ? `Ce l'hai fatta: ${saving.name} è pieno`
+        : `${formatMoney(amount)} nel salvadanaio`,
+      true,
+    );
   }
 
   // ---- Pensieri da smistare ----
@@ -661,13 +684,14 @@ function App() {
         return;
       }
       const viewIndex = Number(event.key) - 1;
+      const views = highImpact ? VIEWS : CALM_VIEWS;
       if (event.key.toLowerCase() === "f") {
         setIsFocusOpen(true);
       } else if (event.key.toLowerCase() === "q") {
         event.preventDefault();
         setIsCaptureOpen(true);
-      } else if (VIEWS[viewIndex]) {
-        setView(VIEWS[viewIndex].id);
+      } else if (views[viewIndex]) {
+        (highImpact ? setView : setCalmView)(views[viewIndex].id);
       }
     }
     document.addEventListener("keydown", handleKey);
@@ -746,22 +770,33 @@ function App() {
     completeCard: (id) =>
       updateField("cards", (cards) => incrementCardStat(cards, id, "completed"), { record: false }),
     skipCard: (id) => updateField("cards", (cards) => incrementCardStat(cards, id, "skipped"), { record: false }),
-    generateCards,
-    addReminder: (text) => updateField("reminders", (reminders) => addReminder(reminders, text)),
+    addReminder: (text, folderId = null) =>
+      updateField("reminders", (reminders) => addReminder(reminders, text, folderId)),
     toggleReminder: (id) => updateField("reminders", (reminders) => toggleReminder(reminders, id)),
     deleteReminder: (id) => updateField("reminders", (reminders) => deleteReminder(reminders, id)),
     addJob: (draft) => updateField("jobs", (jobs) => addJob(jobs, draft)),
+    updateJob: (id, changes) => updateField("jobs", (jobs) => updateJob(jobs, id, changes)),
+    moveJob: (id, folderId) => updateField("jobs", (jobs) => moveToFolder(jobs, id, folderId)),
+    moveReminder: (id, folderId) => updateField("reminders", (reminders) => moveToFolder(reminders, id, folderId)),
+    createFolder,
+    renameFolder: (id, name) => updateField("folders", (folders) => renameFolder(folders || [], id, name)),
+    deleteFolder: removeFolder,
+    saveWorkout,
+    deleteWorkout: (id) => {
+      updateField("workouts", (workouts) => deleteWorkout(workouts || [], id));
+      showToast("Allenamento eliminato", true);
+    },
+    createSaving,
+    depositSaving,
+    deleteSaving: (id) => {
+      updateField("savings", (savings) => deleteSaving(savings || [], id));
+      showToast("Obiettivo di risparmio eliminato", true);
+    },
+    openFocus: () => setIsFocusOpen(true),
     toggleJob: (id) => updateField("jobs", (jobs) => toggleJob(jobs, id)),
     deleteJob: (id) => updateField("jobs", (jobs) => deleteJob(jobs, id)),
     postponeJob: (id, date) => updateField("jobs", (jobs) => postponeJob(jobs, id, date)),
     clearDoneJobs: () => updateField("jobs", clearDoneJobs),
-    setBrainstorm: (mode, messages) =>
-      commit((current) => ({ ...current, brainstorm: { ...current.brainstorm, [mode]: messages } }), {
-        record: false,
-      }),
-    addProposal: (proposal) => addProposals([proposal]),
-    addProposals,
-    adoptIdea,
     setMandala: (update) => updateField("mandala", update),
     setPillarTitle: (index, title) => updateField("mandala", (mandala) => setPillarTitle(mandala, index, title)),
     setActionText: (pillarIndex, actionIndex, text) =>
@@ -775,70 +810,85 @@ function App() {
 
   let page = null;
   if (view === "today") {
-    page = (
-      <TodayView
-        data={data}
-        now={now}
-        today={today}
-        actions={actions}
-        ai={ai}
-        isGeneratingCards={isGeneratingCards}
-      />
-    );
+    page = <TodayView data={data} now={now} today={today} actions={actions} />;
   } else if (view === "activities") {
     page = <ActivitiesView data={data} now={now} actions={actions} />;
   } else if (view === "calendar") {
     page = <CalendarView data={data} now={now} actions={actions} />;
   }
 
+  const settingsProps = {
+    settings: data.settings,
+    onSettingsChange: (settings) => commit((current) => ({ ...current, settings }), { record: false }),
+    backgroundImage,
+    onPickBackground: pickBackground,
+    onRemoveBackground: removeBackground,
+    onExportBackup: exportBackup,
+    onRestoreBackup: restoreBackup,
+    consent: data.consent,
+    onDeleteAll: deleteAllData,
+  };
+
+  // Dashboard minimal: le sezioni grandi sono le stesse dell'interfaccia alto impatto, ridipinte dal tema
+  const calmPages = {
+    calendar: () => <CalendarView data={data} now={now} actions={actions} />,
+    activities: () => <ActivitiesView data={data} now={now} actions={actions} />,
+    goals: () => <GoalsView mandala={data.mandala} actions={actions} hidden={false} />,
+  };
+
   return (
     <>
-      <Background
-        animated={data.settings.lava}
-        image={data.settings.background === "image" ? backgroundImage : null}
-        dim={data.settings.backgroundDim}
-      />
+      {highImpact ? (
+        <>
+          <Background
+            animated={data.settings.lava}
+            image={data.settings.background === "image" ? backgroundImage : null}
+            dim={data.settings.backgroundDim}
+          />
 
-      <div className="app">
-        <TopBar
-          view={view}
-          onViewChange={setView}
-          aura={data.aura}
+          <div className="app">
+            <TopBar
+              view={view}
+              onViewChange={setView}
+              aura={data.aura}
+              hasFocus={Boolean(data.focus)}
+              onOpenFocus={() => setIsFocusOpen(true)}
+              onCapture={() => setIsCaptureOpen(true)}
+              {...settingsProps}
+            />
+
+            <main className="app-main">
+              {page && (
+                <div key={view} className="app-page">
+                  <Suspense fallback={null}>{page}</Suspense>
+                </div>
+              )}
+              {view === "goals" && <GoalsView mandala={data.mandala} actions={actions} hidden={false} />}
+            </main>
+
+            <footer className="app-footer">
+              <p>{t("© {year} LowCor · software libero, GPL 3", { year: now.getFullYear() })}</p>
+              <p className="app-footer-note">
+                {t("I tuoi dati restano su questo dispositivo.")}{" "}
+                <LegalLink page="privacy" /> · <LegalLink page="terms" />
+              </p>
+            </footer>
+          </div>
+        </>
+      ) : (
+        <CalmShell
+          view={calmView}
+          onViewChange={setCalmView}
+          data={data}
+          now={now}
+          today={today}
+          actions={actions}
+          pages={calmPages}
           hasFocus={Boolean(data.focus)}
-          onOpenFocus={() => setIsFocusOpen(true)}
-          settings={data.settings}
-          onSettingsChange={(settings) => commit((current) => ({ ...current, settings }), { record: false })}
-          ai={ai}
-          backgroundImage={backgroundImage}
-          onPickBackground={pickBackground}
-          onRemoveBackground={removeBackground}
-          onExportBackup={exportBackup}
-          onRestoreBackup={restoreBackup}
-          consent={data.consent}
-          onDeleteAll={deleteAllData}
           onCapture={() => setIsCaptureOpen(true)}
+          {...settingsProps}
         />
-
-        <main className="app-main">
-          {page && (
-            <div key={view} className="app-page">
-              <Suspense fallback={null}>{page}</Suspense>
-            </div>
-          )}
-          {/* Obiettivi e Idee restano montati anche quando sono nascosti:
-              se l'AI sta lavorando puoi cambiare sezione e la risposta arriva lo stesso. */}
-          <GoalsView mandala={data.mandala} ai={ai} actions={actions} hidden={view !== "goals"} />
-          <BrainstormView data={data} now={now} ai={ai} actions={actions} hidden={view !== "ideas"} />
-        </main>
-
-        <footer className="app-footer">
-          <p>{t("© {year} LowCor · software libero, GPL 3", { year: now.getFullYear() })}</p>
-          <p className="app-footer-note">
-            {t("I tuoi dati restano su questo dispositivo.")}{" "}
-            <LegalLink page="privacy" /> · <LegalLink page="terms" />
-          </p>
-        </footer>
-      </div>
+      )}
 
       <FocusMode
         focus={data.focus}
@@ -860,7 +910,7 @@ function App() {
         onClose={() => setIsFocusOpen(false)}
       />
 
-      <Announcer announcement={announcements[0] || null} onDone={nextAnnouncement} />
+      {highImpact && <Announcer announcement={announcements[0] || null} onDone={nextAnnouncement} />}
       {!data.onboarded && (
         <Suspense fallback={null}>
           <Onboarding

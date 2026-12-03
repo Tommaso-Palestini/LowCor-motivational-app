@@ -12,8 +12,11 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // Ripulisce i campi che arrivano dal modulo (o da un backup): mai salvare valori a metà
-function cleanFields({ title, notes, date, time, minutes, energy }) {
+function cleanFields({ title, notes, date, time, minutes, energy, folderId }) {
   const fields = {};
+  if (folderId !== undefined) {
+    fields.folderId = typeof folderId === "string" && folderId ? folderId : null;
+  }
   if (title !== undefined) {
     fields.title = String(title).trim().slice(0, JOB_TITLE_MAX);
   }
@@ -37,7 +40,7 @@ function cleanFields({ title, notes, date, time, minutes, energy }) {
 }
 
 export function addJob(jobs, draft, now = new Date()) {
-  const fields = cleanFields({ notes: "", date: null, time: null, minutes: null, energy: "medium", ...draft });
+  const fields = cleanFields({ notes: "", date: null, time: null, minutes: null, energy: "medium", folderId: null, ...draft });
   if (!fields.title) {
     return jobs;
   }

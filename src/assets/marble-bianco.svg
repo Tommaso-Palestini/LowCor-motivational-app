@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <filter id="clouds" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0009 0.0016" numOctaves="4" seed="21"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 0 0.2  2.2 0 0 0 -0.95"/>
+    </filter>
+    <filter id="veins" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0011 0.0026" numOctaves="7" seed="8"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 0 0.2  1 0 0 0 0"/>
+      <feComponentTransfer>
+        <feFuncA type="table" tableValues="0 0 0 0 0 0 0 0 0 0 0 0.25 1 0.25 0 0 0 0 0 0 0 0 0 0 0"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="hair" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0024 0.0042" numOctaves="6" seed="3"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 0 0.2  1 0 0 0 0"/>
+      <feComponentTransfer>
+        <feFuncA type="table" tableValues="0 0 0 0 0 0 0 0 0 0 0 0 0.6 0 0 0 0 0 0 0 0 0 0 0 0"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="1600" height="1000" fill="#f0efea"/>
+  <g transform="rotate(-28 800 500)">
+    <rect x="-600" y="-600" width="2800" height="2200" filter="url(#clouds)" opacity="0.07"/>
+    <rect x="-600" y="-600" width="2800" height="2200" filter="url(#veins)" opacity="0.3"/>
+    <rect x="-600" y="-600" width="2800" height="2200" filter="url(#hair)" opacity="0.16"/>
+  </g>
+</svg>
